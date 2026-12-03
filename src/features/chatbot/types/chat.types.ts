@@ -31,6 +31,13 @@ export interface ChatMessage {
   suggestions?: string[]
   /** Client-only: delivery state of a user message. */
   status?: 'sending' | 'failed'
+  /** Client-only: an assistant reply that is still arriving. */
+  streaming?: boolean
+}
+
+export interface ChatStreamHandlers {
+  /** More text for the reply with this id. */
+  onDelta: (messageId: string, text: string) => void
 }
 
 export interface ChatSession {
@@ -42,8 +49,4 @@ export interface SendMessagePayload {
   text?: string
   /** Explicit hand-off request from the "Talk to a person" button. */
   action?: 'escalate'
-}
-
-export interface SendMessageResponse {
-  messages: ChatMessage[]
 }

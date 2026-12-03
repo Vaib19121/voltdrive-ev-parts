@@ -1,6 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig, isAxiosError } from 'axios'
 import { env } from '@/app/config/env'
 import type { ApiErrorBody } from '@/shared/types/api.types'
+import { ApiRequestError } from './event-stream'
 
 /**
  * Access token lives in memory only (never localStorage). The long-lived refresh
@@ -14,6 +15,13 @@ export const authSession = {
   getToken: () => accessToken,
   setToken: (token: string | null) => {
     accessToken = token
+  },
+  /** Gets a new access token from the refresh cookie (for requests made outside axios, like streams). */
+  refresh: async () => {
+    const token = await refreshAccessToken()
+    accessToken = token
+    if (!token) onSessionExpired?.()
+    return token
   },
   /** Called when a refresh fails, so the auth feature can clear user state. */
   onExpired: (handler: () => void) => {
@@ -89,6 +97,7 @@ apiClient.interceptors.response.use(
 
 /** Extracts a user-facing message from any thrown API error. */
 export function getErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
+  if (error instanceof ApiRequestError) return error.body?.message ?? error.message
   if (isAxiosError<ApiErrorBody>(error)) {
     if (error.response?.data?.message) return error.response.data.message
     if (!error.response) return 'Unable to reach the server. Check your connection.'
@@ -98,9 +107,11 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
 }
 
 export function getFieldErrors(error: unknown): Record<string, string> | undefined {
+  if (error instanceof ApiRequestError) return error.body?.fieldErrors
   return isAxiosError<ApiErrorBody>(error) ? error.response?.data?.fieldErrors : undefined
 }
 
 export function getErrorStatus(error: unknown): number | undefined {
+  if (error instanceof ApiRequestError) return error.status
   return isAxiosError(error) ? error.response?.status : undefined
 }
