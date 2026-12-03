@@ -11,7 +11,7 @@ export const CHAT_MAX_LENGTH = 500
  * The assistant never sends HTML; `text` is always rendered as plain text.
  */
 export type ChatBlock =
-  | { type: 'products'; products: { id: ID; name: string; brand: string; icon: ProductIcon; tint: string; price: number; currency: string }[] }
+  | { type: 'products'; products: { id: ID; name: string; brand: string; icon: ProductIcon; tint: string; imageUrl?: string | null; price: number; currency: string }[] }
   | {
       type: 'orders'
       orders: { id: ID; createdAt: ISODateString; summary: string; paymentStatus: PaymentStatus; fulfillmentStatus: FulfillmentStatus }[]
