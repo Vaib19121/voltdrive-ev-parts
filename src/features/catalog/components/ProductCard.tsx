@@ -1,5 +1,5 @@
 import { CircleCheck, Eye, Star } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { paths } from '@/app/router/paths'
 import { AddToCartButton } from '@/features/cart/components/AddToCartButton'
@@ -16,7 +16,10 @@ import { AvailabilityBadge } from './AvailabilityBadge'
 import { PriceTag } from './PriceTag'
 import { productIcons } from './product-icons'
 import { ProductImage } from './ProductImage'
-import { QuickViewDialog } from './QuickViewDialog'
+
+// Quick view downloads on first use; hovering or focusing its button starts the download early.
+const loadQuickView = () => import('./QuickViewDialog')
+const QuickViewDialog = lazy(() => loadQuickView().then((m) => ({ default: m.QuickViewDialog })))
 
 export function ProductCard({ product, className }: { product: ProductSummary; className?: string }) {
   const prefetch = usePrefetchProduct()
@@ -53,6 +56,8 @@ export function ProductCard({ product, className }: { product: ProductSummary; c
             size="icon-sm"
             aria-label={`Quick view ${product.name}`}
             title="Quick view"
+            onPointerEnter={loadQuickView}
+            onFocus={loadQuickView}
             onClick={() => setQuickView(true)}
             className="rounded-full bg-background/90 shadow-sm backdrop-blur"
           >
@@ -95,7 +100,11 @@ export function ProductCard({ product, className }: { product: ProductSummary; c
           </div>
         </div>
       </div>
-      {quickView && <QuickViewDialog productId={product.id} open={quickView} onOpenChange={setQuickView} />}
+      {quickView && (
+        <Suspense fallback={null}>
+          <QuickViewDialog productId={product.id} open={quickView} onOpenChange={setQuickView} />
+        </Suspense>
+      )}
     </article>
   )
 }

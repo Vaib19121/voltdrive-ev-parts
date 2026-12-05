@@ -1,11 +1,14 @@
 import { MessageCircle, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { Button } from '@/shared/components/ui/button'
 import { useChatStore } from '../store/chat.store'
-import { ChatWindow } from './ChatWindow'
 
 const PANEL_ID = 'chat-panel'
+
+// The chat window only downloads when first opened; hovering or focusing the launcher starts the download early.
+const loadChatWindow = () => import('./ChatWindow')
+const ChatWindow = lazy(() => loadChatWindow().then((m) => ({ default: m.ChatWindow })))
 
 /** Floating chat entry point for customer-facing pages. */
 export function ChatLauncher() {
@@ -28,13 +31,19 @@ export function ChatLauncher() {
 
   return (
     <>
-      {isOpen && <ChatWindow id={PANEL_ID} onClose={close} />}
+      {isOpen && (
+        <Suspense fallback={null}>
+          <ChatWindow id={PANEL_ID} onClose={close} />
+        </Suspense>
+      )}
       <Button
         ref={launcherRef}
         size="icon-lg"
         aria-label={isOpen ? 'Close chat' : 'Chat with us'}
         aria-expanded={isOpen}
         aria-controls={isOpen ? PANEL_ID : undefined}
+        onPointerEnter={loadChatWindow}
+        onFocus={loadChatWindow}
         onClick={() => (isOpen ? close() : setOpen(true))}
         className={`fixed right-4 bottom-4 z-50 size-12 rounded-full shadow-lg ${isOpen ? 'hidden sm:inline-flex' : ''}`}
       >

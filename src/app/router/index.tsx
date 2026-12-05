@@ -2,23 +2,6 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { type AdminSection, adminSections } from '@/app/config/admin-nav'
 import { STAFF_ROLES } from '@/app/config/constants'
-import { AccountPage } from '@/features/account/pages/AccountPage'
-import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { CartPage } from '@/features/cart/pages/CartPage'
-import { CatalogPage } from '@/features/catalog/pages/CatalogPage'
-import { CheckoutPage } from '@/features/checkout/pages/CheckoutPage'
-import { HomePage } from '@/features/home/pages/HomePage'
-import { MyOrdersPage } from '@/features/orders/pages/MyOrdersPage'
-import { OrderDetailsPage } from '@/features/orders/pages/OrderDetailsPage'
-import { ProductDetailsPage } from '@/features/product-details/pages/ProductDetailsPage'
-import { BookServicePage } from '@/features/service-booking/pages/BookServicePage'
-import { MyAppointmentsPage } from '@/features/service-booking/pages/MyAppointmentsPage'
-import { ComparePage } from '@/features/shortlist/pages/ComparePage'
-import { FavoritesPage } from '@/features/shortlist/pages/FavoritesPage'
-import { AccountLayout } from '@/layouts/AccountLayout/AccountLayout'
-import { AdminLayout } from '@/layouts/AdminLayout/AdminLayout'
 import { StoreLayout } from '@/layouts/StoreLayout/StoreLayout'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { NotFoundPage } from '@/shared/components/NotFoundPage'
@@ -29,7 +12,10 @@ import { ProtectedRoute } from './ProtectedRoute'
 import type { RouteHandle } from './route-handle'
 import { RoleRoute } from './RoleRoute'
 
-/** Code-split a page that uses a named export: `lazyPage(() => import('...'), 'UsersPage')`. */
+/**
+ * Code-split a route component that uses a named export: `lazyPage(() => import('...'), 'UsersPage')`.
+ * Every page and the account/admin layouts load this way, so the entry chunk holds only the store shell.
+ */
 function lazyPage<M extends Record<string, unknown>>(loader: () => Promise<M>, exportName: keyof M & string) {
   return async () => ({ Component: (await loader())[exportName] as ComponentType })
 }
@@ -133,33 +119,48 @@ export const router = createBrowserRouter([
       {
         element: <StoreLayout />,
         children: [
-          { index: true, element: <HomePage /> },
-          { path: 'products', element: <CatalogPage /> },
-          { path: 'products/:productId', element: <ProductDetailsPage /> },
-          { path: 'favorites', element: <FavoritesPage /> },
-          { path: 'compare', element: <ComparePage /> },
+          { index: true, lazy: lazyPage(() => import('@/features/home/pages/HomePage'), 'HomePage') },
+          { path: 'products', lazy: lazyPage(() => import('@/features/catalog/pages/CatalogPage'), 'CatalogPage') },
+          {
+            path: 'products/:productId',
+            lazy: lazyPage(() => import('@/features/product-details/pages/ProductDetailsPage'), 'ProductDetailsPage'),
+          },
+          { path: 'favorites', lazy: lazyPage(() => import('@/features/shortlist/pages/FavoritesPage'), 'FavoritesPage') },
+          { path: 'compare', lazy: lazyPage(() => import('@/features/shortlist/pages/ComparePage'), 'ComparePage') },
           {
             element: <GuestRoute />,
             children: [
-              { path: 'login', element: <LoginPage /> },
-              { path: 'register', element: <RegisterPage /> },
-              { path: 'forgot-password', element: <ForgotPasswordPage /> },
+              { path: 'login', lazy: lazyPage(() => import('@/features/auth/pages/LoginPage'), 'LoginPage') },
+              { path: 'register', lazy: lazyPage(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage') },
+              {
+                path: 'forgot-password',
+                lazy: lazyPage(() => import('@/features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage'),
+              },
             ],
           },
           {
             element: <ProtectedRoute />,
             children: [
-              { path: 'cart', element: <CartPage /> },
-              { path: 'checkout', element: <CheckoutPage /> },
-              { path: 'service/book', element: <BookServicePage /> },
+              { path: 'cart', lazy: lazyPage(() => import('@/features/cart/pages/CartPage'), 'CartPage') },
+              { path: 'checkout', lazy: lazyPage(() => import('@/features/checkout/pages/CheckoutPage'), 'CheckoutPage') },
+              {
+                path: 'service/book',
+                lazy: lazyPage(() => import('@/features/service-booking/pages/BookServicePage'), 'BookServicePage'),
+              },
               {
                 path: 'account',
-                element: <AccountLayout />,
+                lazy: lazyPage(() => import('@/layouts/AccountLayout/AccountLayout'), 'AccountLayout'),
                 children: [
-                  { index: true, element: <AccountPage /> },
-                  { path: 'orders', element: <MyOrdersPage /> },
-                  { path: 'orders/:orderId', element: <OrderDetailsPage /> },
-                  { path: 'appointments', element: <MyAppointmentsPage /> },
+                  { index: true, lazy: lazyPage(() => import('@/features/account/pages/AccountPage'), 'AccountPage') },
+                  { path: 'orders', lazy: lazyPage(() => import('@/features/orders/pages/MyOrdersPage'), 'MyOrdersPage') },
+                  {
+                    path: 'orders/:orderId',
+                    lazy: lazyPage(() => import('@/features/orders/pages/OrderDetailsPage'), 'OrderDetailsPage'),
+                  },
+                  {
+                    path: 'appointments',
+                    lazy: lazyPage(() => import('@/features/service-booking/pages/MyAppointmentsPage'), 'MyAppointmentsPage'),
+                  },
                 ],
               },
             ],
@@ -173,7 +174,13 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <RoleRoute allow={STAFF_ROLES} />,
-            children: [{ element: <AdminLayout />, handle: crumb('Admin'), children: adminRoutes }],
+            children: [
+              {
+                lazy: lazyPage(() => import('@/layouts/AdminLayout/AdminLayout'), 'AdminLayout'),
+                handle: crumb('Admin'),
+                children: adminRoutes,
+              },
+            ],
           },
         ],
       },
