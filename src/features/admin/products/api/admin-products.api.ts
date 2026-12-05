@@ -11,5 +11,14 @@ export const adminProductsApi = {
   create: (input: ProductInput) => apiClient.post<AdminProduct>('/admin/products', input).then((r) => r.data),
   update: (id: string, input: ProductInput) => apiClient.patch<AdminProduct>(path(id), input).then((r) => r.data),
   setStatus: (id: string, status: ProductStatus) => apiClient.patch<AdminProduct>(path(id), { status }).then((r) => r.data),
+  /** Uploads a product photo to object storage; returns its public URL for the imageUrl field. */
+  uploadImage: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    // apiClient defaults to JSON, which would serialize the FormData; send it as multipart instead.
+    return apiClient
+      .post<{ url: string }>('/admin/products/images', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+      .then((r) => r.data.url)
+  },
   remove: (id: string) => apiClient.delete<void>(path(id)).then(() => undefined),
 }

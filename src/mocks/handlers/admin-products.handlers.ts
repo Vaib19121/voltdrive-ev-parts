@@ -42,6 +42,13 @@ const skuTaken = (sku: string, exceptId?: string) =>
 const skuError = () => apiError(422, 'That SKU is already used by another product.', { sku: 'SKU already in use.' })
 
 export const adminProductsHandlers = [
+  // Uploads need real object storage, so the mock says so instead of pretending.
+  http.post(api('/admin/products/images'), async ({ request }) => {
+    await networkDelay()
+    const auth = requireRole(request, ADMIN)
+    if ('error' in auth) return auth.error
+    return apiError(503, 'Image uploads need the real backend. Paste an image URL instead.')
+  }),
   http.get(api('/admin/products'), async ({ request }) => {
     await networkDelay()
     const auth = requireRole(request, ADMIN)

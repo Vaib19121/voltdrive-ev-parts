@@ -17,6 +17,7 @@ import { productStatusLabels } from '../products.constants'
 import { type ProductFormInput, type ProductFormOutput, productInputSchema } from '../schemas/product-admin.schema'
 import { PRODUCT_STATUSES, type ProductInput } from '../types/product-admin.types'
 import { FormSection, NumberField, TextField } from './ProductFormFields'
+import { ProductImageField } from './ProductImageField'
 
 interface ProductFormProps {
   defaultValues: ProductFormInput
@@ -180,13 +181,7 @@ export function ProductForm({ defaultValues, submitLabel, isSaving, onSubmit }: 
                 />
               )}
             />
-            <TextField
-              name="imageUrl"
-              label="Image URL"
-              inputMode="url"
-              placeholder="/images/products/my-product.jpg"
-              description="Optional. Without a photo the illustration is shown."
-            />
+            <ProductImageField />
             <TextField name="compatibility" label="Fits" placeholder="Cars with a Type 2 port" description="Shown on cards and the product page." />
             <TextField name="shortDescription" label="Short description" description="One sentence for product cards." className="sm:col-span-2" />
             <Field data-invalid={!!errors.description} className="sm:col-span-2">
